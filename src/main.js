@@ -14,6 +14,11 @@ const REPO = 'erqf1/gitline';
 // --selftest <ordner>: Selbsttest; --siteshots <ordner>: Bilder für die Website (beides unsichtbar)
 const testArg = ['--selftest', '--siteshots'].find((a) => process.argv.includes(a));
 const selfTest = testArg ? path.resolve(process.argv[process.argv.indexOf(testArg) + 1] || 'test-output') : null;
+// Selbsttest unter Linux (Xvfb in CI): Software-Grafik, sonst bricht capturePage auf neueren Runnern mit UnknownVizError ab
+if (selfTest && process.platform === 'linux') {
+  app.commandLine.appendSwitch('use-gl', 'angle');
+  app.commandLine.appendSwitch('use-angle', 'swiftshader');
+}
 const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', svg: 'image/svg+xml', avif: 'image/avif' };
 
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
