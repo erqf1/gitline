@@ -1,7 +1,7 @@
 {
   "name": "gitline",
   "productName": "Gitline",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Einfache, schöne Oberfläche für Git: Änderungen sehen, vormerken, committen, Branches und Push ohne Terminal.",
   "main": "src/main.js",
   "private": true,
