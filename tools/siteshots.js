@@ -181,9 +181,25 @@ module.exports = function siteshots(win, dir) {
       fs.mkdirSync(SRC, { recursive: true });
       win.setContentSize(1280, 800);
       await until('!!window.__gl');
+    // Fensterknöpfe einzeichnen (die echten zeichnet das System, ein Bildschirmfoto der Seite enthält sie nicht)
+      const gnomeBtns = (fg, bg) => {
+        const c = (x, d) => `<circle cx="${x}" cy="12" r="12" fill="${bg}"/><path d="${d}" stroke="${fg}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="24">${c(12, 'M8 15.5h8')}${c(48, 'M44 8.5h8v7h-8z')}${c(84, 'M80.5 8.5l7 7M87.5 8.5l-7 7')}</svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      };
+      const capCss = `
+        :root[data-chrome="overlay"] .tb-caption { display: flex !important; align-items: center; justify-content: flex-end; overflow: hidden; }
+        :root[data-look="fluent"] .tb-caption { min-width: 138px; }
+        :root[data-look="fluent"] .tb-caption::before { content: "\\E921\\E922\\E8BB"; width: 138px; flex: none; text-indent: 18px; letter-spacing: 36px; white-space: nowrap; overflow: hidden; font: 10px/1 "Segoe Fluent Icons"; color: var(--text); }
+        :root[data-look="adwaita"] .tb-caption { min-width: 108px; }
+        :root[data-look="adwaita"] .tb-caption::before { content: ""; width: 96px; height: 24px; margin-right: 12px; flex: none; background: ${gnomeBtns('#ffffff', 'rgba(255,255,255,0.1)')}; }
+        :root[data-look="adwaita"][data-mode="light"] .tb-caption::before, :root[data-look="adwaita"][data-theme="light"] .tb-caption::before { background: ${gnomeBtns('#2e3436', 'rgba(0,0,6,0.08)')}; }`;
+      await wc.insertCSS(capCss);
+      // Stil der Bilder: Automatisch (Windows 11 unter Windows, GNOME unter Linux) oder fest per GITLINE_LOOK
+      const LOOK = process.env.GITLINE_LOOK || 'auto';
       for (const lang of ['en', 'de']) {
         const repo = await buildDemo(lang);
-        await js(`window.__gl.set({ language: "${lang}", mode: "dark", look: "standard", accent: "#c026d3", diffMode: "split", allBranches: true, sideWidth: 340, recent: [] }); window.__gl.emit("language")`);
+        await js(`window.__gl.set({ language: "${lang}", mode: "dark", look: "${LOOK}", accent: "#c026d3", diffMode: "split", allBranches: true, sideWidth: 340, recent: [] }); window.__gl.emit("language")`);
         await js(`window.__gl.openRepo(${JSON.stringify(repo)})`);
         await until('window.__gl.S.status && window.__gl.idle()');
         await until('!!document.querySelector("#main table.diff")');
@@ -204,10 +220,18 @@ module.exports = function siteshots(win, dir) {
         await js('window.__gl.set({ look: "acryl" }); window.__gl.setTab("changes")');
         await until('!!document.querySelector("#main table.diff")');
         await shot(`acryl-${lang}`);
-        await js('window.__gl.set({ look: "standard", mode: "light" })');
+        await js(`window.__gl.set({ look: "${LOOK}", mode: "light" })`);
         await js('window.__gl.setTab("history")');
         await until('!!document.querySelector("#main table.diff")');
         await shot(`light-${lang}`);
+        // Stil GNOME (libadwaita) zum Vergleich, dunkel und hell
+        await js('window.__gl.set({ look: "adwaita", mode: "dark" }); window.__gl.setTab("changes")');
+        await wait(500);
+        await shot(`linux-${lang}`);
+        await js('window.__gl.set({ look: "adwaita", mode: "light" })');
+        await wait(500);
+        await shot(`linux-light-${lang}`);
+        await js(`window.__gl.set({ look: "${LOOK}", mode: "dark" })`);
         await js('window.__gl.set({ mode: "dark" })');
         await conflictRepo(repo, lang);
         await js('window.__gl.refresh(); window.__gl.setTab("changes")');
