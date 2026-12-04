@@ -472,8 +472,8 @@ details.raw summary { color: var(--muted); cursor: default; font-size: 12px; }
 :root[data-look="adwaita"] .tb-btn { height: 38px; border-radius: 6px; }
 :root[data-look="adwaita"] .tb-btn:hover, :root[data-look="adwaita"] .tb-btn.open { background: var(--hover); }
 :root[data-look="adwaita"] #side { background: var(--side-bg); }
-:root[data-look="adwaita"] .tabs { gap: 4px; padding: 6px; }
-:root[data-look="adwaita"] .tab { border-radius: 6px; color: var(--text); font-weight: 700; }
+:root[data-look="adwaita"] .tabs { gap: 0; padding: 6px 2px; }
+:root[data-look="adwaita"] .tab { border-radius: 6px; color: var(--text); font-weight: 600; }
 :root[data-look="adwaita"] .tab.on { background: var(--sel); color: var(--text); }
 :root[data-look="adwaita"] .tab.on::after { display: none; }
 :root[data-look="adwaita"] .row { border-radius: 6px; margin: 0 6px; }

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["systemlook"]
-    paths: ["tools/siteshots.js", ".github/workflows/siteshots-windows.yml"]
+    paths: ["tools/siteshots.js", "src/renderer/**", ".github/workflows/siteshots-windows.yml"]
 
 permissions:
   contents: write
