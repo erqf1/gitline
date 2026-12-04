@@ -1,7 +1,7 @@
 // Gitline - Oberfläche: Kopfleiste, Startseite, Tabs links, Inhalt rechts.
 import { h, $, showMenu, confirm, toast, dialog } from './ui.js';
-import { applyTheme, ACCENTS } from './theme.js';
-import { icon, logoSvg } from './icons.js';
+import { applyTheme, ACCENTS, skinOf } from './theme.js';
+import { icon, logoSvg, useGlyphs } from './icons.js';
 import i18n from '../../shared/i18n.js';
 import { S, t, g, api, on, emit, act, baseName, showError, saveSettings, emptyState, relTime } from './common.js';
 import * as changes from './changes.js';
@@ -29,7 +29,7 @@ function withDefaults(s) {
   const out = { ...s };
   out.language ||= i18n.LANGS.map(([c]) => c).find((c) => navigator.language.toLowerCase().startsWith(c)) || 'en';
   out.mode ||= 'system';
-  out.look ||= 'standard';
+  out.look ||= 'auto';
   if (!ACCENTS.includes(out.accent)) out.accent = ACCENTS[0];
   out.diffMode ||= 'split';
   out.pullMode ||= 'merge';
@@ -39,9 +39,32 @@ function withDefaults(s) {
   out.recent = Array.isArray(out.recent) ? out.recent.filter((r) => r && r.path).slice(0, 15) : [];
   return out;
 }
+const skin = () => skinOf(S.settings.look, S.info.platform);
+/** braucht dieser Stil eine eigene Titelleiste? (Windows 11 / GNOME, nicht unter macOS) */
+export const skinChrome = () => ['fluent', 'adwaita'].includes(skin()) && S.info.platform !== 'darwin';
+let glyphsOn = false;
 function theme() {
   const dark = S.settings.mode === 'dark' || (S.settings.mode === 'system' && S.info.dark);
-  applyTheme(S.settings.accent, dark, S.settings.look);
+  const sk = skin();
+  applyTheme(S.settings.accent, dark, sk);
+  const root = document.documentElement;
+  root.dataset.platform = S.info.platform;
+  // eigene Titelleiste, die Fensterknöpfe zeichnet das System darüber (Windows 11 / GNOME)
+  root.dataset.chrome = S.info.chrome && S.info.chrome.overlay ? 'overlay' : 'native';
+  root.dataset.mica = S.info.chrome && S.info.chrome.mica && sk === 'fluent' ? 'on' : 'off';
+  // Windows-Symbole gibt es nur unter Windows
+  const g = sk === 'fluent' && S.info.platform === 'win32';
+  if (g !== glyphsOn) {
+    glyphsOn = g;
+    useGlyphs(g);
+    if ($('#topbar')) {
+      if (S.repo) {
+        $('#app').replaceChildren();
+        buildWorkspace();
+        render();
+      } else buildWelcome();
+    }
+  }
 }
 
 // ---------------------------------------------------------------- Repository öffnen
@@ -164,7 +187,10 @@ export async function refresh() {
 
 // ---------------------------------------------------------------- Aufbau
 function topbar() {
-  const bar = h('div', { id: 'topbar' }, h('div', { class: 'brand' }, h('span', { html: logoSvg(26), style: { display: 'block', height: '26px' } }), 'Gitline'));
+  // mit eigener Titelleiste (Windows 11 / GNOME) ist die Kopfzeile zugleich die Titelleiste
+  const overlay = document.documentElement.dataset.chrome === 'overlay';
+  const ls = overlay ? 16 : 26;
+  const bar = h('div', { id: 'topbar' }, h('div', { class: 'brand' }, h('span', { class: 'brand-logo', html: logoSvg(ls), style: { display: 'block', height: `${ls}px` } }), h('span', { class: 'brand-name', text: 'Gitline' })));
   if (S.repo) {
     bar.append(h('div', { class: 'tb-sep' }),
       h('button', { id: 'repo-btn', class: 'tb-btn menu-anchor', onclick: (e) => repoMenu(e.currentTarget) }, icon('folder', 16), h('span', { class: 'tb-text' }, h('small', { text: t('repository') }), h('b', { id: 'repo-name', text: baseName(S.repo) })), icon('down', 14)),
@@ -175,6 +201,7 @@ function topbar() {
   } else bar.append(h('div', { class: 'spacer' }));
   bar.append(h('button', { class: 'icon-btn', id: 'settings-btn', title: t('settings'), onclick: settingsDialog }, icon('settings', 18)));
   bar.append(h('div', { id: 'progress', class: 'progress' }, h('i')));
+  if (overlay) bar.append(h('div', { class: 'tb-caption' }));
   return bar;
 }
 
@@ -464,6 +491,7 @@ async function main() {
       cancelOp();
     }
     if (o && o.update) api.updateReady();
+    else if (o && o.relaunch) api.relaunchNow();
     else api.closeNow();
   });
   // Neue Commits auf dem Server alle 10 Minuten nachschauen (wenn eingeschaltet)
@@ -481,6 +509,8 @@ async function main() {
       changes, history, branches, stash, tags,
       buildWelcome,
       settingsDialog,
+      skin,
+      theme,
       set: (next) => {
         Object.assign(S.settings, next);
         theme();

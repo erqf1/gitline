@@ -46,10 +46,26 @@ const P = {
   textline: '<path d="M5 5h14M12 5v14M8 19h8"/>',
 };
 
+// Windows 11: die Symbole von Windows selbst (Schrift Segoe Fluent Icons, gehört zu Windows und wird nicht mitgeliefert)
+const GLYPH = {
+  plus: 'E710', minus: 'E738', folder: 'E8B7', settings: 'E713', close: 'E711', check: 'E73E', down: 'E70D', right: 'E76C',
+  history: 'E81C', search: 'E721', more: 'E712', trash: 'E74D', undo: 'E7A7', alert: 'E7BA', open: 'E8A7', copy: 'E8C8',
+  file: 'E8A5', image: 'EB9F', user: 'E77B', link: 'E71B', edit: 'E70F', stop: 'E71A', info: 'E946', globe: 'E774', cloud: 'E753',
+};
+let glyphs = false;
+/** true: Windows-Symbole statt eigener Linien-Symbole (Git-eigene Symbole wie Branch/Commit bleiben gezeichnet) */
+export function useGlyphs(on) {
+  glyphs = !!on;
+}
+
 export function icon(name, size = 18) {
   const el = document.createElement('span');
   el.className = 'ico';
   el.style.width = el.style.height = `${size}px`;
+  if (glyphs && GLYPH[name]) {
+    el.innerHTML = `<i class="fl" aria-hidden="true" style="font-size:${Math.round(size * 0.89)}px">&#x${GLYPH[name]};</i>`;
+    return el;
+  }
   el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
   return el;
 }

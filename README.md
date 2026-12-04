@@ -14,6 +14,7 @@ Website: [mert.win/git](https://mert.win/git/)
 - **Branches:** create, switch (offers to stash changes in the way), rename, delete, merge. Conflicts are shown in color: keep mine, take theirs, or open the file in [Textline](https://mert.win/text/) if it is installed.
 - **Pull, push and fetch** with progress. Sign-in goes through the Git Credential Manager of your system; **Gitline never stores passwords or tokens.**
 - **Stash, tags** and a **`.gitignore` helper**.
+- **Looks like your system:** on Windows like a Windows 11 app (title bar with the Windows caption buttons, Segoe UI Variable, Windows icons, Mica on Windows 11), on Linux like a GNOME app. Settings → Style: Automatic, Windows 11, GNOME, **Classic (old design)** or Acrylic; for the window frame Gitline offers a restart.
 - English and German, light and dark mode, accent color, optional Acrylic style. Right-click "Open with Gitline" on folders in Windows.
 
 Gitline uses the `git` installed on your computer. If it is missing, Gitline says so and links to [git-scm.com](https://git-scm.com/downloads).

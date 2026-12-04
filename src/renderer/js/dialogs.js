@@ -1,9 +1,9 @@
 // Dialoge: Klonen, neues Repository, .gitignore, Git-Identität, Co-Autoren, Remote, Einstellungen.
-import { h, dialog, toast } from './ui.js';
+import { h, dialog, toast, confirm } from './ui.js';
 import { icon } from './icons.js';
 import { S, t, g, api, act, emit, saveSettings, showError, baseName } from './common.js';
 import { TEMPLATES, addLines, patternFor } from '../../shared/ignore.js';
-import { ACCENTS } from './theme.js';
+import { ACCENTS, skinOf } from './theme.js';
 import i18n from '../../shared/i18n.js';
 
 const field = (label, input, hint) => h('label', { class: 'field' }, h('span', { text: label }), input, hint ? h('small', { class: 'hint', text: hint }) : null);
@@ -223,7 +223,17 @@ export async function settingsDialog() {
       settingsDialog();
     }),
     select(t('setMode'), st.mode, [['system', t('modeSystem')], ['light', t('modeLight')], ['dark', t('modeDark')]], (x) => set('mode', x)),
-    select(t('setLook'), st.look, [['standard', t('lookStandard')], ['acryl', t('lookAcryl')]], (x) => set('look', x)),
+    select(t('setLook'), st.look, [['auto', t('lookAuto')], ['fluent', 'Windows 11'], ['adwaita', 'GNOME'], ['standard', t('lookStandard')], ['acryl', t('lookAcryl')]], (x) => {
+      const before = !!(S.info.chrome && S.info.chrome.overlay);
+      set('look', x);
+      // Farben, Schrift und Symbole wechseln sofort; der Fensterrahmen nach einem Neustart (auf Wunsch gleich)
+      const want = ['fluent', 'adwaita'].includes(skinOf(x, S.info.platform)) && S.info.platform !== 'darwin';
+      if (want !== before) {
+        confirm(t('setLook'), t('lookRestart'), [{ label: t('later'), value: 'cancel' }, { label: t('restartNow'), value: 'ok', primary: true }]).then((r) => {
+          if (r === 'ok') api.relaunch();
+        });
+      }
+    }),
     h('div', { class: 'opt' }, h('div', { class: 'lbl', text: t('setAccent') }), h('div', { class: 'swatches' }, ACCENTS.map((c) => h('button', { class: `swatch${c === st.accent ? ' on' : ''}`, style: { background: c }, onclick: (e) => {
       set('accent', c);
       body.querySelectorAll('.swatch').forEach((s) => s.classList.remove('on'));

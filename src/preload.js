@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('api', {
   onFocus: (cb) => on('app:focus', cb),
   onSystemTheme: (cb) => on('app:system-theme', cb),
   closeNow: () => invoke('app:close-now'),
+  relaunch: () => invoke('app:relaunch'),
+  relaunchNow: () => invoke('app:relaunch-now'),
   updateReady: () => ipcRenderer.send('app:update-ready'),
   setTitle: (title) => invoke('app:title', title),
   setProgress: (ratio) => invoke('app:progress', ratio),
