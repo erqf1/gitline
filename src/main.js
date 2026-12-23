@@ -2,11 +2,12 @@
 
 // Gitline - Hauptprozess: Fenster, Einstellungen, git aufrufen, Dateien, Updates.
 // Alle Ansichten, Menüs und Dialoge leben im Renderer.
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { setupUpdates } = require('./updates');
 const git = require('./git');
 const { t: tr } = require('./shared/i18n');
 
@@ -404,102 +405,34 @@ ipcMain.handle('textline:open', (_e, file) => {
   return true;
 });
 
-// ---------------------------------------------------------------- Updates (wie bei Picline, Textline und Convertline)
-function isTarGz() {
-  if (process.platform !== 'linux') return false;
-  const exe = app.getPath('exe');
-  return !exe.startsWith('/usr/') && !exe.startsWith('/opt/');
-}
+// ---------------------------------------------------------------- Updates
 
+
+// Suchen, laden, installieren: src/updates.js (in allen Line-Programmen gleich), Bedienung in den Einstellungen
 function setupAutoUpdate() {
-  if (!app.isPackaged || selfTest) return;
-  if (process.env.PORTABLE_EXECUTABLE_DIR || process.platform === 'darwin' || isTarGz()) return setupUpdateNotice();
-  let autoUpdater;
-  try {
-    ({ autoUpdater } = require('electron-updater'));
-  } catch {
-    return;
-  }
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  const check = () => autoUpdater.checkForUpdates().catch(() => {});
-  let retry = null;
-  autoUpdater.on('error', () => {
-    clearTimeout(retry);
-    retry = setTimeout(check, 10 * 60 * 1000);
-  });
-  const laterFile = userFile('update.json');
-  let asking = false;
-  autoUpdater.on('update-downloaded', async (info) => {
-    const later = readJson(laterFile, {});
-    if (asking || (later.version === info.version && Date.now() < later.until)) return;
-    asking = true;
-    const { response } = await dialog.showMessageBox(win, {
-      type: 'info',
-      buttons: [t('restartNow'), t('later')],
-      defaultId: 0,
-      cancelId: 1,
-      title: t('updateTitle'),
-      message: t('updateReady', { version: info.version }),
-      detail: t('updateDetail'),
-    });
-    asking = false;
-    if (response === 0) {
+  setupUpdates({
+    electron: require('electron'),
+    repo: REPO,
+    name: 'Gitline',
+    t,
+    win: () => win,
+    load: () => readJson(userFile('update.json'), {}) || {},
+    save: (o) => writeJson(userFile('update.json'), o),
+    install: (run) => {
+      if (!win) return run();
       closingAllowed = false;
       // erst laufende Übertragungen abwarten lassen, dann installieren
       win.webContents.send('app:closing', { update: true });
+      ipcMain.removeAllListeners('app:update-ready');  // Rest einer abgebrochenen Nachfrage
       ipcMain.once('app:update-ready', () => {
         closingAllowed = true;
-        autoUpdater.quitAndInstall(true, true);  // still installieren (kein Installationsfenster), danach wieder starten
+        run();
       });
-    } else {
-      writeJson(laterFile, { version: info.version, until: Date.now() + 14 * 24 * 3600 * 1000 });
-    }
+    },
+    send: (state) => win && !win.isDestroyed() && win.webContents.send('updates:state', state),
+    selfTest: !!selfTest,
   });
-  setTimeout(check, 5000);
-  setInterval(check, 60 * 60 * 1000);
 }
-
-function setupUpdateNotice() {
-  const laterFile = userFile('update.json');
-  const newer = (a, b) => {
-    const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
-    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-    return false;
-  };
-  let asked = false;
-  const check = async () => {
-    if (asked) return;
-    try {
-      const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Gitline' },
-      });
-      if (!res.ok) return;
-      const rel = await res.json();
-      const version = String(rel.tag_name || '').replace(/^v/, '');
-      if (!version || !newer(version, app.getVersion())) return;
-      const later = readJson(laterFile, {});
-      if (later.version === version && Date.now() < later.until) return;
-      asked = true;
-      const { response } = await dialog.showMessageBox(win, {
-        type: 'info',
-        buttons: [t('openDownloadPage'), t('later')],
-        defaultId: 0,
-        cancelId: 1,
-        title: t('updateTitle'),
-        message: t('updateAvailable', { version }),
-        detail: t('updateManualDetail'),
-      });
-      if (response === 0) shell.openExternal(rel.html_url || `https://github.com/${REPO}/releases/latest`);
-      else writeJson(laterFile, { version, until: Date.now() + 14 * 24 * 3600 * 1000 });
-    } catch {
-      // offline - später nochmal
-    }
-  };
-  setTimeout(check, 8000);
-  setInterval(check, 6 * 60 * 60 * 1000);
-}
-ipcMain.on('app:update-ready', () => {});
 
 // ---------------------------------------------------------------- Start
 app.whenReady().then(() => {

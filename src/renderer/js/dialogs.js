@@ -5,6 +5,7 @@ import { S, t, g, api, act, emit, saveSettings, showError, baseName } from './co
 import { TEMPLATES, addLines, patternFor } from '../../shared/ignore.js';
 import { ACCENTS, skinOf } from './theme.js';
 import i18n from '../../shared/i18n.js';
+import { updatesBox, updatesTitle } from '../../shared/updates-ui.js';
 
 const field = (label, input, hint) => h('label', { class: 'field' }, h('span', { text: label }), input, hint ? h('small', { class: 'hint', text: hint }) : null);
 const input = (attrs = {}) => h('input', { class: 'input', spellcheck: 'false', ...attrs });
@@ -248,6 +249,8 @@ export async function settingsDialog() {
     h('div', { class: 'sect-title', text: t('setIdentity') }),
     h('div', { class: 'two' }, field(t('identityName'), idName), field(t('identityEmail'), idMail)),
     h('p', { class: 'hint', text: t('setIdentityHint') }),
+    h('div', { class: 'sect-title', text: updatesTitle(st.language) }),
+    updatesBox(api.updates, st.language),
     h('div', { class: 'about' },
       h('div', { text: `Gitline · ${t('version', { v: S.info.version })}` }),
       h('div', { text: S.info.git && S.info.git.ok ? `Git ${S.info.git.version}` : t('gitMissingShort') }),

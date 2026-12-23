@@ -498,3 +498,7 @@ details.raw summary { color: var(--muted); cursor: default; font-size: 12px; }
 :root[data-look="adwaita"] .dialog-buttons { padding: 14px 24px 24px; }
 :root[data-look="adwaita"] .dialog-buttons .btn { flex: 1 1 0; height: 38px; border-radius: 999px; }
 :root[data-look="adwaita"] .toast { border: 0; border-radius: 999px; padding: 10px 20px; }
+
+/* Einstellungen: Updates */
+.updates { display: flex; flex-direction: column; gap: 8px; }
+.updates > * { margin: 0; }
